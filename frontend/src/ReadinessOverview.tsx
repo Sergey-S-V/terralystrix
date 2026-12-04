@@ -1,0 +1,4 @@
+export default function ReadinessOverview({data}:{data:any}){
+ if(!data)return null
+ return <section className="stack" aria-label="Готовность оценки"><h3>Что уже можно оценить</h3><b>{data.summary}</b><p>{data.capabilities.business_economics==='scenario'?'Экономика доступна как сравнение сценариев. Проверенного прогноза прибыли пока нет.':'Экономика будет доступна после получения населения и каталога организаций.'}</p><div className="readiness-grid">{data.layers.map((r:any)=><article key={r.key} className="panel stack"><b>{r.available?'✓':'○'} {r.label}{r.count!=null?' · '+r.count:''}</b><span>{r.available?'Есть входы с ограничениями':'Входы пока недоступны'}</span><p className="muted">{r.note}</p></article>)}</div><p className="muted">{data.note} Источники проверяются автоматически; вводить данные вручную не требуется.</p></section>
+}

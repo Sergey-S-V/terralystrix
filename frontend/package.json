@@ -1,0 +1,38 @@
+{
+  "name": "terralystrix-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc -b && vite build",
+    "types": "openapi-typescript ../docs/openapi.json -o src/api-schema.d.ts",
+    "prebuild": "node scripts/generate-categories.mjs",
+    "predev": "node scripts/generate-categories.mjs",
+    "categories:check": "node scripts/generate-categories.mjs --check"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "dependencies": {
+    "@tanstack/react-query": "5.104.1",
+    "@tanstack/react-virtual": "3.14.13",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.54.0",
+    "maplibre-gl": "6.13.0",
+    "pmtiles": "^4.5.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tailwind-merge": "3.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@types/geojson": "7946.0.16",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "openapi-typescript": "7.13.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3",
+    "vite": "8.3.4"
+  }
+}

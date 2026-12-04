@@ -1,0 +1,37 @@
+[project]
+name = "bestplaces"
+version = "0.1.0"
+description = "Локальная геоаналитика российских территорий"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.34,<1",
+  "pydantic-settings>=2.7,<3",
+  "sqlalchemy>=2.0,<3",
+  "geoalchemy2>=0.17,<1",
+  "alembic>=1.14,<2",
+  "psycopg[binary,pool]>=3.2,<4",
+  "procrastinate>=3,<4",
+  "httpx>=0.28,<1",
+  "beautifulsoup4>=4.13,<5",
+  "shapely>=2.0,<3",
+  "pyproj>=3.7,<4",
+  "geopandas>=1.0,<2",
+  "pyogrio>=0.10,<1",
+  "rasterio>=1.4,<2",
+  "duckdb>=1.2,<2",
+  "osmium>=4,<5",
+  "openpyxl>=3.1,<4",
+  "python-multipart>=0.0.20,<1",
+  "playwright>=1.50,<2",
+  "pyarrow>=19,<25",
+  "reportlab>=4.4,<5",
+  "pypdf>=5,<7",
+]
+[dependency-groups]
+dev = ["pytest>=8,<10", "pytest-asyncio>=0.25,<2", "ruff>=0.11,<1"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+[tool.ruff]
+line-length = 110

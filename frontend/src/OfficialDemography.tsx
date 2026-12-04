@@ -1,0 +1,13 @@
+import {useQuery} from '@tanstack/react-query'
+import {api} from './api'
+import HelpTip from './HelpTip'
+
+export default function OfficialDemography({projectId}:{projectId:string}){
+ const q=useQuery({queryKey:['demography-sources',projectId],queryFn:()=>api<any>(`/demography/sources?project_id=${projectId}`),staleTime:60000})
+ if(q.isPending)return <p role="status" className="muted">Проверяем официальные демографические источники…</p>
+ if(q.isError)return <div className="panel"><p role="alert">Не удалось проверить демографические источники: {q.error.message}</p><button onClick={()=>void q.refetch()}>Повторить проверку</button></div>
+ if(!q.data?.sources?.length)return <p className="notice">Подтверждённые официальные публикации для этой территории пока не найдены. Автоматический сбор проверит доступные источники; данные соседних городов не подставляются.</p>
+ const householdRows=q.data.selected?.household_rows??[]
+ const status=(s:any)=>s.quality_status==='stale'?'устарел':s.quality_status==='available_aggregate'?'агрегатный источник':'нет данных'
+ return <details className="page panel"><summary>Официальная статистика · {q.data.sources.length} источников · исходные территории</summary><div><h3>Официальные демографические источники <HelpTip>Система сама находит подготовленные публикации Росстата и проверяет территориальный уровень. Агрегат города или области не переносится на ячейки без геометрии.</HelpTip></h3>{q.data.sources.map((s:any)=><p className={s.quality_status==='stale'?'notice':'muted'} key={s.id??s.source_url}><b>{s.source}</b> · {status(s)} · данные о домохозяйствах: {s.household_types_available?'есть':'нет'} · получено: {s.observed_at??'не указана'}{s.data_periods?.length?` · периоды данных: ${s.data_periods.join(', ')}`:s.data_epoch?` · период данных: ${s.data_epoch}`:''}{s.freshness_days!=null?` · давность загрузки: ${s.freshness_days} дн.`:''}</p>)}{q.data.selected&&householdRows.length>0?<><p className="notice">Найдены официальные строки состава домохозяйств. Они относятся к территории источника и используются для проверки, пока пространственная геометрия этих значений не загружена.</p><div className="overflow"><table><thead><tr><th>Показатель</th><th>Значение</th><th>Период</th><th>Территория</th></tr></thead><tbody>{householdRows.map((row:any,i:number)=><tr key={`${row.key??'household'}-${i}`}><td>{row.name??row.key??'Домохозяйства'}</td><td>{row.value??'нет данных'} {row.unit??''}</td><td>{row.period??'не указан'}</td><td>{row.territory_name??'не указана'}</td></tr>)}</tbody></table></div></>:<p className="notice">Для ячеек рабочего слоя официальный источник состава домохозяйств не найден. Используется модельная оценка по населению.</p>}</div></details>
+}

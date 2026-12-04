@@ -1,0 +1,155 @@
+name: ${BESTPLACES_INSTANCE_NAME:-terralystrix}
+services:
+  db:
+    image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
+    environment:
+      POSTGRES_DB: bestplaces
+      POSTGRES_USER: bestplaces
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U bestplaces -d bestplaces]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  api:
+    build: ./backend
+    image: ${BESTPLACES_INSTANCE_NAME:-terralystrix}-api:0.1.0
+    command: [python, -m, app.boot]
+    environment: &app_environment
+      DATABASE_URL: postgresql+psycopg://bestplaces:${POSTGRES_PASSWORD}@db/${DATABASE_NAME:-terralystrix}
+      DATABASE_STORAGE: ${DB_VOLUME_NAME:-terralystrix_pgdata}
+      DATA_DIR: /data
+      INSTANCE_WORKSPACE: ${BESTPLACES_WORKSPACE:?Run infra/bestplaces.ps1 Start to register this installation}
+      ROUTING_GRAPH_DIR: ${ROUTING_GRAPH_DIR:-published/routing}
+    volumes: &app_volumes
+      - type: bind
+        source: ${DATA_PATH:-./data}
+        target: /data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  worker:
+    image: ${BESTPLACES_INSTANCE_NAME:-terralystrix}-api:0.1.0
+    command: [python, -m, app.worker]
+    user: '10001:10001'
+    init: true
+    shm_size: 256m
+    mem_limit: 2g
+    cpus: 1
+    environment: *app_environment
+    volumes: *app_volumes
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - 127.0.0.1:${WEB_PORT:-8080}:80
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  routing:
+    profiles: [routing]
+    image: ghcr.io/valhalla/valhalla:3.9.1@sha256:4fd114eb1d26b8fc2f43bcb3df234c1b63a0bf13c277405e5943d5361dc575de
+    command: [valhalla_service, /graph/valhalla.json, '1']
+    volumes:
+      - type: bind
+        source: ${DATA_PATH:-./data}/${ROUTING_GRAPH_DIR:-published/routing}
+        target: /graph
+        read_only: true
+    mem_limit: 2g
+    cpus: 2
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/status')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  routing-auto:
+    image: ghcr.io/valhalla/valhalla:3.9.1@sha256:4fd114eb1d26b8fc2f43bcb3df234c1b63a0bf13c277405e5943d5361dc575de
+    command: [python3, /opt/bestplaces/automatic_routing_service.py]
+    user: '10001:10001'
+    init: true
+    volumes:
+      - type: bind
+        source: ${DATA_PATH:-./data}
+        target: /data
+      - type: bind
+        source: ./infra/automatic_routing_service.py
+        target: /opt/bestplaces/automatic_routing_service.py
+        read_only: true
+    mem_limit: 3g
+    cpus: 2
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  routing-kazan:
+    profiles: [routing-kazan]
+    image: ghcr.io/valhalla/valhalla:3.9.1@sha256:4fd114eb1d26b8fc2f43bcb3df234c1b63a0bf13c277405e5943d5361dc575de
+    command: [valhalla_service, /graph/valhalla.json, '1']
+    volumes:
+      - type: bind
+        source: ${DATA_PATH:-./data}/${ROUTING_KAZAN_DIR:-published/routing_kazan}
+        target: /graph
+        read_only: true
+    mem_limit: 1g
+    cpus: 1
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/status')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  routing-moskovsky:
+    profiles: [routing-moskovsky]
+    image: ghcr.io/valhalla/valhalla:3.9.1@sha256:4fd114eb1d26b8fc2f43bcb3df234c1b63a0bf13c277405e5943d5361dc575de
+    command: [valhalla_service, /graph/valhalla.json, '1']
+    volumes:
+      - type: bind
+        source: ${DATA_PATH:-./data}/published/routing_versions/moskovsky-filimonkovsky-roads-36b08c372665
+        target: /graph
+        read_only: true
+    mem_limit: 1g
+    cpus: 1
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/status')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  routing-rostov:
+    profiles: [routing-rostov]
+    image: ghcr.io/valhalla/valhalla:3.9.1@sha256:4fd114eb1d26b8fc2f43bcb3df234c1b63a0bf13c277405e5943d5361dc575de
+    command: [valhalla_service, /graph/valhalla.json, '1']
+    volumes:
+      - type: bind
+        source: ${DATA_PATH:-./data}/published/routing_versions/rostov-mvp-roads-9baa9859c7c3
+        target: /graph
+        read_only: true
+    mem_limit: 1g
+    cpus: 1
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/status')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  pgdata:
+    name: ${DB_VOLUME_NAME:-terralystrix_pgdata}
